@@ -992,6 +992,28 @@ namespace SomUtils
         }
     }
 
+    void qrUnique(const Eigen::MatrixXd &A, Eigen::MatrixXd &Q, Eigen::MatrixXd &R)
+    {
+        const Eigen::Index m = A.rows();
+        const Eigen::Index n = A.cols();
+        const Eigen::Index k = std::min(m, n);
+
+        Eigen::HouseholderQR<Eigen::MatrixXd> qr(A);
+        // thin factors
+        Q = qr.householderQ() * Eigen::MatrixXd::Identity(m, k);
+        R = qr.matrixQR().topRows(k).triangularView<Eigen::Upper>();
+
+        // s = sign(diag(R)), with zeros mapped to +1 (as in Manopt's qr_unique)
+        for (Eigen::Index i = 0; i < k; ++i)
+        {
+            if (R(i, i) < 0.0)
+            {
+                Q.col(i) *= -1.0;
+                R.row(i) *= -1.0;
+            }
+        }
+    }
+
     double ReLU(double x)
     {
         return (x > 0) ? x : 0;

@@ -344,6 +344,15 @@ namespace SomUtils
      */
     double ReLU(double x);
 
+    /**
+     * Thin QR factorization with a unique sign convention: A = Q * R, where
+     * the diagonal of R is nonnegative (positive if A has full column rank).
+     * Equivalent to qr_unique() in Manopt (Boumal et al.), which the Stiefel
+     * QR retraction needs so that the retraction is well defined.
+     * If A is m x n: Q is m x k, R is k x n, with k = min(m, n).
+     */
+    void qrUnique(const Eigen::MatrixXd &A, Eigen::MatrixXd &Q, Eigen::MatrixXd &R);
+
 } // end of namespace SomUtils
 
 #endif /*SOM_UTILS_H_*/

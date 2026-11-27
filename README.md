@@ -20,7 +20,6 @@ Both papers come with a **C++** implementation (this folder), used for the exper
 | `include/` | Headers of the project code (problem classes, Procrustes baselines, `som_utils`) |
 | `src/` | Sources of the project code, built into the `som` library that every executable links |
 | `thirdparty/` | ROPTLIB (unmodified git submodule) and its CMake wrapper `roptlib.cmake` |
-| `include/thirdparty/` | MATLAB Coder export of Manopt's `qr_unique` |
 | `test/` | Unit tests and single-run debugging executables |
 | `cfg/` | Example configuration files for the runners |
 | `data/` | Small fixed inputs used by the unit tests |
@@ -34,12 +33,8 @@ Both papers come with a **C++** implementation (this folder), used for the exper
 - BLAS and LAPACK (`apt install libblas-dev liblapack-dev`)
 - Boost: filesystem, system, iostreams
 - [ROFL](https://github.com/dlr1516/rofl), used for parameter parsing (install to `/usr/local`)
-- Bundled, so no installation is needed:
-  - [ROPTLIB](https://github.com/whuang08/ROPTLIB) by Wen Huang et al., as an unmodified
-    git submodule in `thirdparty/roptlib` (see [`thirdparty/README.md`](thirdparty/README.md))
-  - `qr_unique()` from [Manopt](https://www.manopt.org/) by Boumal et al., compiled with
-    MATLAB Coder (`include/thirdparty/qr_unique_sizeless`). It gives more accurate
-    retractions on the Stiefel manifold.
+- [ROPTLIB](https://github.com/whuang08/ROPTLIB) by Wen Huang et al.: bundled as an unmodified git
+  submodule in `thirdparty/roptlib`, so no installation is needed (see [`thirdparty/README.md`](thirdparty/README.md))
 - Python 3 with `numpy` and `matplotlib` (plots only)
 - MATLAB with Manopt (dataset generation and the MATLAB experiments)
 

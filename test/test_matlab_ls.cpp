@@ -8,7 +8,6 @@
 #include <filesystem>
 #include <boost/lexical_cast.hpp>
 
-#include "thirdparty/qr_unique_sizeless/main.h"
 
 #include "problems_SampleSom.h"
 

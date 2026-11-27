@@ -10,7 +10,6 @@
 
 #include <rofl/common/macros.h>
 
-#include "thirdparty/qr_unique_sizeless/main.h"
 
 #include "problems_SampleSom.h"
 
@@ -48,7 +47,7 @@ int main(int argc, char **argv)
 
     SomUtils::MatD Y1(4, 3);
     SomUtils::MatD tmp(3, 3);
-    main_qr_unique(X1 + U1, Y1, tmp);
+    SomUtils::qrUnique(X1 + U1, Y1, tmp);
 
     std::cout << "Y1mlab" << std::endl
               << Y1mlab << std::endl

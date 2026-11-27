@@ -32,7 +32,6 @@
 
 #include "problems_Ssom.h"
 
-#include "thirdparty/qr_unique_sizeless/main.h"
 
 #include <Spectra/GenEigsSolver.h>
 #include <Spectra/MatOp/SparseGenMatProd.h>

@@ -30,7 +30,6 @@
 #include "Problems/Problem.h"
 #include "Solvers/RTRNewton.h"
 
-#include "thirdparty/qr_unique_sizeless/main.h"
 
 #include <Spectra/GenEigsSolver.h>
 #include <Spectra/MatOp/SparseGenMatProd.h>

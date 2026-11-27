@@ -2325,7 +2325,7 @@ namespace ROPTLIB
         for (int i = 0; i < N; ++i)
         {
             ROFL_ASSERT(A[i].rows() == m && A[i].cols() == n)
-            main_qr_unique(A[i], Q[i], R[i]);
+            SomUtils::qrUnique(A[i], Q[i], R[i]);
         }
     }
 
@@ -2380,7 +2380,7 @@ namespace ROPTLIB
         });
         std::transform(x.begin(), x.end(), te.begin(), xeSum.begin(), std::plus<SomUtils::MatD>());
         QRunique(xeSum, rxe, rTmp); // rTmp is unused; rxe comes out from Q in QR decomposition and is the function's output
-        //!! line above would need main_qr_unique() with sz_.n_ = 1
+        //!! line above would need SomUtils::qrUnique() with sz_.n_ = 1
 
         // for (int i = 0; i < sz_.n_; ++i)
         // {

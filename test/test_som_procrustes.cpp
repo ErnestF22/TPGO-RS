@@ -6,8 +6,6 @@
 #include <rofl/common/param_map.h>
 #include <rofl/common/profiler.h>
 
-// #include "include/thirdparty/qr_unique_sizeless/include_matlab/lapack.h"
-// #include "include/thirdparty/qr_unique_sizeless/include_matlab/lapacke.h"
 
 #include "som_procrustes.h"
 #include "som_utils.h"

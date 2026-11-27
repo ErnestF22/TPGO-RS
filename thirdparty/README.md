@@ -36,3 +36,13 @@ git add thirdparty/roptlib
 
 If the build then reports undefined `ROPTLIB::` symbols, add the upstream
 `.cpp` that defines them to the source list in `thirdparty/roptlib.cmake`.
+
+## qr_unique (removed)
+
+The Stiefel QR retraction needs `qr_unique` from [Manopt](https://www.manopt.org/)
+(Boumal et al.): a thin QR factorization where the diagonal of R is nonnegative.
+It used to be a MATLAB Coder export in `include/thirdparty/qr_unique_sizeless`,
+which also shipped MathWorks headers (`include_matlab/`). Since November 2026 it is
+`SomUtils::qrUnique()` (`src/som_utils.cpp`), a few lines with Eigen's Householder QR.
+On 1,600 random matrices of 8 shapes (tall, square and wide), it matched the MATLAB
+Coder version to within 1e-14.

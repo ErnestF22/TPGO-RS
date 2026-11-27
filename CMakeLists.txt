@@ -9,7 +9,6 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 
 include_directories(include)
-include_directories(include/thirdparty/qr_unique_sizeless/include_matlab)
 
 # Eigen library v. 3
 find_package(Eigen3 3.4 REQUIRED)
@@ -29,16 +28,6 @@ include_directories(${rofl_INCLUDE_DIR})
 # ROPTLIB (unmodified upstream, built as target 'roptlib')
 include(thirdparty/roptlib.cmake)
 
-add_library(qru
-include/thirdparty/qr_unique_sizeless/main.cpp #!!
-include/thirdparty/qr_unique_sizeless/qr_unique.cpp
-include/thirdparty/qr_unique_sizeless/qr_unique_initialize.cpp
-include/thirdparty/qr_unique_sizeless/qr_unique_terminate.cpp
-include/thirdparty/qr_unique_sizeless/qr.cpp
-include/thirdparty/qr_unique_sizeless/diag.cpp
-include/thirdparty/qr_unique_sizeless/xnrm2.cpp
-include/thirdparty/qr_unique_sizeless/rt_nonfinite.cpp
-)
 
 # Project library: own code (problem classes, Procrustes baselines, utilities)
 add_library(som
@@ -54,7 +43,7 @@ src/problems_SsomICP.cpp
 src/problems_Lsom.cpp
 src/problems_Lsom_rs_recovery.cpp
 )
-target_link_libraries(som PUBLIC ${rofl_LIBRARIES} roptlib qru boost_iostreams boost_system boost_filesystem)
+target_link_libraries(som PUBLIC ${rofl_LIBRARIES} roptlib boost_iostreams boost_system boost_filesystem)
 
 #apps
 
