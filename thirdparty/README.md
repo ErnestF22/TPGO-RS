@@ -9,6 +9,9 @@
   (alias `ROPTLIB::roptlib`), with upstream include paths
   (e.g. `#include "Manifolds/Stiefel.h"`).
 - Linked against the system BLAS and LAPACK (`find_package(BLAS/LAPACK)`).
+- License: the upstream repository has no license file. ROPTLIB is referenced as a
+  submodule, not copied into this repository; mention its terms (or the lack of them) when
+  choosing this project's license.
 
 Get it after cloning this repository with:
 

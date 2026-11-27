@@ -10,7 +10,8 @@ Technical report: *Hessians on Stiefel for a bilinear cost function*,
 
 - [Manopt](https://www.manopt.org/)
 - [CVX](http://cvxr.com/)
-- `codemeta_utils/`, which is included
+- `codemeta_utils/`, which is included. It is third-party code copied into this repository.
+  <!-- TODO: check its license before publishing, and keep only the parts the code uses. -->
 
 Run `startup.m` from this folder before anything else.
 

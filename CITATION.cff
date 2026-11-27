@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the references below."
+title: "TPGO-RS: pose averaging from relative translations through a Riemannian Staircase"
+type: software
+authors:
+  - family-names: Fontana
+    given-names: Ernesto
+  - family-names: Tron
+    given-names: Roberto
+repository-code: "https://github.com/ErnestF22/TPGO-RS"
+# TODO: add the license (SPDX identifier) once chosen, e.g.  license: MIT
+preferred-citation:
+  type: conference-paper
+  title: "Pose Averaging from Relative Translations using a Riemannian Staircase"
+  authors:
+    - family-names: Fontana
+      given-names: Ernesto
+    - family-names: Tron
+      given-names: Roberto
+  collection-title: "2025 American Control Conference (ACC)"
+  start: 1177
+  end: 1184
+  year: 2025
+references:
+  # TODO: fill in the IEEE TAC paper (title, authors, year, DOI once available)
+  - type: article
+    title: "TODO"
+    authors:
+      - family-names: Fontana
+        given-names: Ernesto
+    journal: "IEEE Transactions on Automatic Control"

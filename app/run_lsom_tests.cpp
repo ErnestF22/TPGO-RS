@@ -55,7 +55,7 @@ int main(int argc, char **argv)
     params.getParam<int>("srcNodeIdx", srcNodeIdx, 0);
     params.getParam<double>("rho", rho, 0.0);
     params.getParam<bool>("firstZadmmEqualToLambdas", firstZadmmEqualToLambdas, false);
-    params.getParam<bool>("enableRs", enableRs, true);
+    params.getParam<bool>("enableRs", enableRs, false); // LSOM is run without RS by default
     params.getParam<double>("muAdmm", muAdmm, 0.1);
 
 

@@ -14,7 +14,8 @@ MINDEG_TO_PLOT = 3
 # Each sigma appears once (the original list had 0.01, 0.02, 0.05 twice)
 XPOINTS = np.array([0.0, 0.01, 0.02, 0.05, 0.1, 0.15, 0.2, 0.5, 1, 2])
 
-SAVE_DIR = "/home/rimlab/workspace/matlab_ws/som/plot_cpp/"
+SAVE_DIR = "plot_cpp/"  # relative to the som project root
+os.makedirs(SAVE_DIR, exist_ok=True)
 SAVE_FORMATS = ("png", "jpg", "pdf", "eps")
 
 
