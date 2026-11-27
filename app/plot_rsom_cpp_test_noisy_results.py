@@ -4,7 +4,7 @@ import numpy as np
 
 
 
-rsom_rs_results_path = "results/escape_spectra/"
+rsom_rs_results_path = "results/"
 folders = os.listdir(rsom_rs_results_path)
 tuples_rs = []
 
@@ -18,7 +18,7 @@ for f in folders:
     print("folder")
     print(folder)
 
-    testid = folder[8 + len("escape_spectra/"): 27 +len("escape_spectra/")]
+    testid = f[:19]  # "n<N>_mindeg<D>_sigma<SS>" prefix of the folder name
 
     print("testid")
     print(testid)
@@ -102,7 +102,7 @@ for f in folders:
     print("folder")
     print(folder)
 
-    testid = folder[12: 31]
+    testid = f[:19]
 
     print("testid")
     print(testid)
@@ -186,7 +186,7 @@ for f in folders:
     print("folder")
     print(folder)
 
-    testid = folder[19: 38]
+    testid = f[:19]
 
     print("testid")
     print(testid)

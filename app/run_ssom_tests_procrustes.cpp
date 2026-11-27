@@ -304,7 +304,12 @@ int main(int argc, char **argv)
                 SsomProcrustes sp(somSzD, Tijs, edges);
 
                 SomUtils::MatD Xgt = SomUtils::MatD::Random(somSzD.d_ * somSzD.d_ * somSzD.n_ + somSzD.d_ * somSzD.n_ + numEdges, 1);
-                SomUtils::readCsvVecEigen(folderIn + "/Xgt.csv", Xgt);
+                if (!SomUtils::readCsvVecEigen(entry.string() + "/Xgt.csv", Xgt)) // was folderIn: GT stayed Random()
+                {
+                    ROFL_ERR("Error opening file")
+                    ROFL_VAR1(entry.string() + "/Xgt.csv")
+                    ROFL_ASSERT(0)
+                }
                 std::vector<SomUtils::MatD> Rgt(somSzD.n_, SomUtils::MatD::Identity(somSzD.d_, somSzD.d_));
                 SomUtils::MatD RgtVec(SomUtils::MatD::Zero(somSzD.d_ * somSzD.d_ * somSzD.n_, 1));
                 RgtVec = Xgt.block(0, 0, somSzD.d_ * somSzD.d_ * somSzD.n_, 1);

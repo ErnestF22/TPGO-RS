@@ -174,7 +174,7 @@ for t = 1:size(testdatas,2)
     end
 
     Tijs_nois = G2T(tdata.gij);
-    Tijs_nois = Tijs_nois + sigma*(rand(size(Tijs_nois)));
+    Tijs_nois = Tijs_nois + sigma*randn(size(Tijs_nois)); % zero-mean Gaussian noise, std sigma
     for ee = 1:num_edges
         Tijs_nois(:,ee) = Tijs_nois(:,ee) / tdata.lambdaij(1,ee);
     end

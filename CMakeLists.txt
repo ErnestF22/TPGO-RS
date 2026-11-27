@@ -1,11 +1,13 @@
 cmake_minimum_required(VERSION 3.10)
 project(som)
 #add_definitions(-std=c++0x)
-set(CMAKE_CXX_FLAGS='-std=c++17')
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-set(CMAKE_BUILD_TYPE Debug)
+# Default to Release; override with -DCMAKE_BUILD_TYPE=Debug
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
 
 # Set the output directory for the build executables and libraries
 #SET(som_RUNTIME_OUTPUT_DIRECTORY ${som_SOURCE_DIR}/bin CACHE PATH "Target for the binaries")

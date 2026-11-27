@@ -35,6 +35,7 @@ int main(int argc, char **argv)
     std::string resultsBasePath;
     double rho, muAdmm;
     bool firstZadmmEqualToLambdas;
+    bool enableRs;
 
     rofl::ParamMap params;
 
@@ -54,6 +55,7 @@ int main(int argc, char **argv)
     params.getParam<int>("srcNodeIdx", srcNodeIdx, 0);
     params.getParam<double>("rho", rho, 0.0);
     params.getParam<bool>("firstZadmmEqualToLambdas", firstZadmmEqualToLambdas, false);
+    params.getParam<bool>("enableRs", enableRs, true);
     params.getParam<double>("muAdmm", muAdmm, 0.1);
 
 
@@ -452,7 +454,7 @@ int main(int argc, char **argv)
 
             startX2.Print("startX2");
 
-            Prob.setPerformGlobalization(true);
+            Prob.setPerformGlobalization(false); // GT alignment not needed: metrics are gauge invariant
 
             { // ssom RS execution scope
 
@@ -467,7 +469,7 @@ int main(int argc, char **argv)
                 /* Setting up Prob using setters */
                 Prob.setUsePIM(true);           // same as default
                 Prob.setPimMaxIterations(5000); // same as default
-                Prob.setEnableRs(false);
+                Prob.setEnableRs(enableRs);
                 Prob.setRho(rho); // default 0.0
 
                 rofl::ScopedTimer timer("ssomRS");

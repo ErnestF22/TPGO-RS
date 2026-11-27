@@ -876,7 +876,10 @@ namespace SomUtils
             Eigen::Vector3d pT = p.block(0, d, d, 1);
             Eigen::Vector3d pTgt = pGt.block(0, d, d, 1);
 
-            double translDistEdge = SomUtils::translErr(ti, tigt);
+            // Relative translation direction R_i^T (t_j - t_i) vs ground truth:
+            // invariant to the global gauge (rotation, translation) and to global scale,
+            // so every method is evaluated identically without any GT-based alignment.
+            double translDistEdge = SomUtils::translErr(pT, pTgt);
             // ROFL_VAR2(ti.transpose(), tigt.transpose());
             ROFL_VAR2(e, translDistEdge);
 
@@ -944,7 +947,10 @@ namespace SomUtils
             Eigen::Vector3d pT = p.block(0, d, d, 1);
             Eigen::Vector3d pTgt = pGt.block(0, d, d, 1);
 
-            double translDistEdge = SomUtils::translErr(ti, tigt);
+            // Relative translation direction R_i^T (t_j - t_i) vs ground truth:
+            // invariant to the global gauge (rotation, translation) and to global scale,
+            // so every method is evaluated identically without any GT-based alignment.
+            double translDistEdge = SomUtils::translErr(pT, pTgt);
             // ROFL_VAR2(ti.transpose(), tigt.transpose());
             ROFL_VAR2(e, translDistEdge);
 

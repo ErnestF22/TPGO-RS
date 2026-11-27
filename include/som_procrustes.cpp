@@ -204,20 +204,11 @@ void SomProcrustes::run()
         stepOne(Tcurr_);
         stepTwo(Rcurr_);
 
-        int src = 0;
+        // NOTE: the previous in-loop "globalization" used the ground truth (Rgt_, Tgt_)
+        // to re-anchor Tcurr_ at every iteration (rotating T but not R), which both
+        // leaked ground truth into the algorithm and altered the solution.
+        // It has been removed; error metrics are gauge invariant.
 
-        auto Rglobal = Rcurr_[src] * Rgt_[src].transpose();
-        auto Tglobal = Rglobal * Tcurr_.col(src) - Tgt_.col(src);
-        // ROFL_VAR4(Rglobal, (Rglobal * Tsedn.col(src)).transpose(), Tsedn.col(src).transpose(), Tgt_.col(src).transpose());
-        // ROFL_VAR2(Tglobal.transpose(), Tsedn.col(src).transpose());
-        // ROFL_VAR3(Rglobal.transpose(), Tcurr_, Tglobal)
-        SomUtils::MatD TglobalRepmat(SomUtils::MatD::Zero(sz_.d_, sz_.n_));
-        for (int i = 0; i < sz_.n_; ++i)
-        {
-            TglobalRepmat.col(i) = Tglobal; // TODO: maybe use some other adv init
-        }
-        auto TrecoveredGlobal = Rglobal.transpose() * Tcurr_ - TglobalRepmat;
-        Tcurr_ = TrecoveredGlobal;
         ROFL_VAR3(Tcurr_, Tcurr_.rows(), Tcurr_.cols())
 
         for (int i = 0; i < sz_.n_; ++i)

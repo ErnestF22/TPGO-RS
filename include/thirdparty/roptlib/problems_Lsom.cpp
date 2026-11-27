@@ -2742,25 +2742,10 @@ namespace ROPTLIB
             ROFL_VAR1("Running globalization procedure")
             bool globalRecoverySuccess = Prob.globalize(src, Rrecovered, Trecovered, LambdasRecovered,
                                                         Rout, Tout, lambdasOut);
+            // Alignment only: its success (a comparison with ground truth) must not change the output
             if (!globalRecoverySuccess)
             {
-                ROFL_VAR1("Globalization procedure failed")
-                Rout = Rrecovered;
-                Tout = Trecovered;
-                lambdasOut = LambdasRecovered;
-
-                rsActuallyUseful = false; // TODO: set this flag to true if globalization procedure is actually useful
-
-                SomUtils::MatD XbackupEig(SomUtils::MatD::Zero(d * d * n + d * n + e, 1));
-                SomUtils::VecMatD Rbackup(n, SomUtils::MatD::Zero(d, d));
-                SomUtils::MatD Tbackup(SomUtils::MatD::Zero(d, n));
-                SomUtils::MatD LambdasBackup(SomUtils::MatD::Zero(e, 1));
-                Prob.RoptToEig(Xbackup, XbackupEig);
-                Prob.getRotations(XbackupEig, Rbackup);
-                Prob.getTranslations(XbackupEig, Tbackup);
-                Prob.getScales(XbackupEig, LambdasBackup);
-                bool globalRecoverySuccess = Prob.globalize(src, Rbackup, Tbackup, LambdasBackup,
-                                                            Rout, Tout, lambdasOut);
+                ROFL_VAR1("Globalization (alignment) check vs ground truth failed; output kept")
             }
         }
         else
@@ -2771,30 +2756,7 @@ namespace ROPTLIB
             lambdasOut = LambdasRecovered;
         }
 
-        for (int i = 0; i < n; ++i)
-        {
-            ROFL_VAR2(i, Rout[i])
-            if (!SomUtils::isEqualDoubles(((Rout[i] - rGt[i]).cwiseAbs().maxCoeff()), 0.0))
-            {
-                rotDetsOk = false;
-                ROFL_VAR1("Rotations changed")
-                break;
-            }
-        }
-        ROFL_VAR1(Tout)
-
-        if (!SomUtils::isEqualDoubles(((Tout - tGt).cwiseAbs().maxCoeff()), 0.0))
-        {
-            rotDetsOk = false;
-            ROFL_VAR1("Translations changed")
-        }
-
-        ROFL_VAR1(lambdasOut)
-        if (!SomUtils::isEqualDoubles(((lambdasOut - lambdasGt).cwiseAbs().maxCoeff()), 0.0))
-        {
-            rotDetsOk = false;
-            ROFL_VAR1("Lambdas changed")
-        }
+        // (removed debug checks comparing the output with ground truth, which overwrote rotDetsOk)
 
         ROFL_VAR1(globalRecoverySuccess)
 
@@ -2957,11 +2919,27 @@ namespace ROPTLIB
 
         bool foundNegativeEigenvalue = false;
 
-        for (staircaseStepIdx = r0; staircaseStepIdx <= d * d * n + 1; ++staircaseStepIdx)
+        // RS outputs default to the starting point (used if RS is disabled or never takes a step)
+        RoutRS = Rprev;
+        ToutRS = Tprev;
+        LambdasOutRS = LambdasPrev;
+        staircaseStepIdx = r0;
+
+        if (!Prob.enableRs_)
+        {
+            ROFL_VAR1("RS disabled: skipping staircase")
+        }
+
+        for (staircaseStepIdx = r0; Prob.enableRs_ && staircaseStepIdx <= d * d * n + 1; ++staircaseStepIdx)
         {
 
             ROFL_VAR1(staircaseStepIdx)
             ROFL_VAR1(costLast)
+
+            // ADMM must restart at every staircase step (the flag was previously never reset)
+            admmStoppingConditionReached = false;
+            // cost before this staircase step, used to decide whether the step helped
+            const double costBeforeStep = costLast;
 
             ROFL_VAR1(startXeig)
 
@@ -2989,7 +2967,7 @@ namespace ROPTLIB
             ProbNext.setGt(rGtNext, tGtNext, lambdasGtNext);
             ProbNext.setRho(Prob.rho_);
             ProbNext.setMuAdmm(muAdmm);
-            ProbNext.setZAdmm(Prob.zAdmm_);
+            ProbNext.setZAdmm(zAdmm); // current ADMM consensus variable (never ground truth)
             ProbNext.setYAdmm(yAdmm);
             ProbNext.setFirstZadmmLambdas(Prob.firstZadmmLambdas_);
 
@@ -3202,10 +3180,14 @@ namespace ROPTLIB
 
             ROFL_VAR2(costLast, costOut)
 
-            if (costLast <= costOut)
+            if (costOut >= costBeforeStep)
             {
-                ROFL_VAR2(costLast, costOut)
-                ROFL_VAR1("Cost not deceasing after staircase step -> Exiting RS")
+                ROFL_VAR2(costBeforeStep, costOut)
+                ROFL_VAR1("Cost not decreasing after staircase step -> Exiting RS, keeping pre-step solution")
+                RoutRS = R;
+                ToutRS = T;
+                LambdasOutRS = Lambdas;
+                staircaseStepIdx--;
                 break;
             }
 
@@ -3291,20 +3273,27 @@ namespace ROPTLIB
 
         ROFL_VAR1("End of ADMM")
 
-        //
-        std::vector<double> RdetsRecovered(n);
-        // SomUtils::MatD XoptEig(SomUtils::MatD::Zero(d * d * n + d * n + e, 1));
-        // Prob.RoptToEig(startXlocal, XoptEig);
-        // Prob.getRotations(XoptEig, Rrecovered);
-        // Prob.getTranslations(XoptEig, Trecovered);
-        // Prob.getScales(XoptEig, LambdasRecovered);
-        SomUtils::multidet(Rrecovered, RdetsRecovered);
+        // ------------------------------------------------------------------
+        // Output selection: NO ground truth is used here.
+        // The recovered solution is returned only if recovery succeeded, it is
+        // feasible (det(R_i) = +1, lambdas >= 1), and its base cost (without
+        // ADMM terms) is lower than that of the starting point. Otherwise the
+        // starting point is returned unchanged.
+        // ------------------------------------------------------------------
+        auto baseCost = [&](const SomUtils::VecMatD &Rc, const SomUtils::MatD &Tc, const SomUtils::MatD &Lc)
+        {
+            ROPTLIB::LsomProblem Pc = Prob;
+            Pc.setZAdmm(Lc);                         // zero the ADMM penalty term
+            Pc.setYAdmm(SomUtils::MatD::Zero(e, 1)); // zero the ADMM multiplier term
+            return Pc.costEigen(Rc, Tc, Lc);
+        };
 
+        std::vector<double> RdetsRecovered(n);
+        SomUtils::multidet(Rrecovered, RdetsRecovered);
         rotDetsOk = true;
         for (int i = 0; i < n; ++i)
         {
-            // ROFL_VAR2(i, Rdets[i])
-            if (!SomUtils::isEqualDoubles(fabs(RdetsRecovered[i]), 1))
+            if (!SomUtils::isEqualDoubles(RdetsRecovered[i], 1.0))
             {
                 rotDetsOk = false;
                 ROFL_VAR1("Rotation determinant condition failed")
@@ -3323,120 +3312,48 @@ namespace ROPTLIB
             }
         }
 
-        // globalize
+        SomUtils::MatD XbackupEig(SomUtils::MatD::Zero(d * d * n + d * n + e, 1));
+        SomUtils::VecMatD Rstart(n, SomUtils::MatD::Zero(d, d));
+        SomUtils::MatD Tstart(SomUtils::MatD::Zero(d, n));
+        SomUtils::MatD LambdasStart(SomUtils::MatD::Zero(e, 1));
+        Prob.RoptToEig(Xbackup, XbackupEig);
+        Prob.getRotations(XbackupEig, Rstart);
+        Prob.getTranslations(XbackupEig, Tstart);
+        Prob.getScales(XbackupEig, LambdasStart);
 
-        Rout.resize(n, SomUtils::MatD::Zero(d, d));
-        Tout.resize(d, n);
-        Tout.setZero();
-        lambdasOut.resize(e, 1);
-        lambdasOut.setZero();
+        const double costStart = baseCost(Rstart, Tstart, LambdasStart);
+        const double costRecovered = baseCost(Rrecovered, Trecovered, LambdasRecovered);
+        const bool recoveredBetter = recSEDNsuccess && rotDetsOk && lambdasAcceptable && (costRecovered < costStart);
 
-        bool globalRecoverySuccess = true; // TODO: implement globalization procedure and set this flag accordingly
+        SomUtils::VecMatD Rsel = recoveredBetter ? Rrecovered : Rstart;
+        SomUtils::MatD Tsel = recoveredBetter ? Trecovered : Tstart;
+        SomUtils::MatD Lsel = recoveredBetter ? LambdasRecovered : LambdasStart;
 
-        lambdasOut = LambdasRecovered; // in case subsequent globalization procedure fails, we still want to return the recovered lambdas
+        // RS is "actually useful" iff a staircase step was taken AND it produced
+        // a feasible SE(d)^N solution that is better than the starting point.
+        rsActuallyUseful = foundNegativeEigenvalue && recoveredBetter;
 
+        ROFL_VAR5(foundNegativeEigenvalue, recSEDNsuccess, rotDetsOk, lambdasAcceptable, recoveredBetter)
+        ROFL_VAR2(costStart, costRecovered)
+        ROFL_VAR1(rsActuallyUseful)
+
+        Rout = Rsel;
+        Tout = Tsel;
+        lambdasOut = Lsel;
+
+        // Optional gauge alignment (for visualization only; the error metrics
+        // are gauge invariant). Its success never changes which solution is returned.
+        bool globalRecoverySuccess = true;
         if (Prob.performGlobalization_)
         {
-            ROFL_VAR1("Running globalization procedure")
-            bool globalRecoverySuccess = Prob.globalize(src, Rrecovered, Trecovered, LambdasRecovered,
-                                                        Rout, Tout, lambdasOut);
-            if (!globalRecoverySuccess)
-            {
-                ROFL_VAR1("Globalization procedure failed")
-                Rout = Rrecovered;
-                Tout = Trecovered;
-
-                rsActuallyUseful = false; // TODO: set this flag to true if globalization procedure is actually useful
-
-                SomUtils::MatD XbackupEig(SomUtils::MatD::Zero(d * d * n + d * n + e, 1));
-                SomUtils::VecMatD Rbackup(n, SomUtils::MatD::Zero(d, d));
-                SomUtils::MatD Tbackup(SomUtils::MatD::Zero(d, n));
-                SomUtils::MatD LambdasBackup(SomUtils::MatD::Zero(e, 1));
-                Prob.RoptToEig(Xbackup, XbackupEig);
-                Prob.getRotations(XbackupEig, Rbackup);
-                Prob.getTranslations(XbackupEig, Tbackup);
-                Prob.getScales(XbackupEig, LambdasBackup);
-                ROFL_VAR1(XbackupEig.transpose())
-                bool globalRecoverySuccess = Prob.globalize(src, Rbackup, Tbackup, LambdasBackup,
-                                                            Rout, Tout, lambdasOut);
-            }
-        }
-        else
-        {
-            ROFL_VAR1("Skipping globalization procedure")
-            Rout = Rrecovered;
-            Tout = Trecovered;
-            lambdasOut = LambdasRecovered;
-        }
-
-        std::vector<double> RdetsGlobal(n);
-        SomUtils::multidet(Rout, RdetsGlobal);
-
-        rsActuallyUseful = true; // TODO: set this flag to false if globalization procedure is actually useful
-        for (int i = 0; i < n; ++i)
-        {
-            if (!SomUtils::isEqualDoubles(RdetsGlobal[i], 1.0))
-            {
-                rotDetsOk = false;
-                rsActuallyUseful = false; // TODO: set this flag to true if globalization procedure is actually useful
-                ROFL_VAR1("Global rotation determinant is not 1")
-                for (int j = 0; j<n; ++j)
-                {
-                    ROFL_VAR3(j, RdetsRecovered[j], RdetsGlobal[j])
-                }
-                break;
-            }
-        }
-
-        if (foundNegativeEigenvalue && rsActuallyUseful) // only check costs if we actually did a staircase step and determinants are ok
-        {
-            auto costRS = Prob.costEigen(RoutRS, ToutRS, LambdasOutRS);
-            auto costGlobal = Prob.costEigen(Rout, Tout, lambdasOut);
-            auto costRecovered = Prob.costEigen(Rrecovered, Trecovered, LambdasRecovered);
-            if (!SomUtils::isEqualDoubles(costGlobal, costRS) || !SomUtils::isEqualDoubles(costGlobal, costRecovered))
-            {
-                ROFL_VAR3(costRS, costGlobal, costRecovered)
-                rsActuallyUseful = false; // TODO: set this flag to true if globalization procedure is actually useful
-                ROFL_VAR1("Globalization procedure increased cost")
-            }
-            else
-            {
-                rsActuallyUseful = true;
-            }
-        }
-
-        if (rsActuallyUseful)
-        {
-            ROFL_VAR1("RS actually useful!")
-        }
-        else
-        {
-            ROFL_VAR1("RS NOT actually useful!")
-        }
-
-        for (int i = 0; i < n; ++i)
-        {
-            ROFL_VAR2(i, Rout[i])
-            if (!SomUtils::isEqualDoubles(((Rout[i] - rGt[i]).cwiseAbs().maxCoeff()), 0.0))
-            {
-                rotDetsOk = false;
-                ROFL_VAR1("Rotations changed")
-                break;
-            }
-        }
-        ROFL_VAR1(Tout)
-
-        if (!SomUtils::isEqualDoubles(((Tout - tGt).cwiseAbs().maxCoeff()), 0.0))
-        {
-            rotDetsOk = false;
-            ROFL_VAR1("Translations changed")
-        }
-
-        ROFL_VAR1(lambdasOut)
-        if (!SomUtils::isEqualDoubles(((lambdasOut - lambdasGt).cwiseAbs().maxCoeff()), 0.0))
-        {
-            rotDetsOk = false;
-            ROFL_VAR1("Lambdas changed")
+            ROFL_VAR1("Running globalization procedure (alignment only)")
+            SomUtils::VecMatD Rg(n, SomUtils::MatD::Zero(d, d));
+            SomUtils::MatD Tg(SomUtils::MatD::Zero(d, n));
+            SomUtils::MatD Lg(SomUtils::MatD::Zero(e, 1));
+            globalRecoverySuccess = Prob.globalize(src, Rsel, Tsel, Lsel, Rg, Tg, Lg);
+            Rout = Rg;
+            Tout = Tg;
+            lambdasOut = Lg;
         }
 
         ROFL_VAR1(globalRecoverySuccess)

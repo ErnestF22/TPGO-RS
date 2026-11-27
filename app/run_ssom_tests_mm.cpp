@@ -36,6 +36,7 @@ int main(int argc, char **argv)
     std::string resultsBasePath;
     double rho, muAdmm;
     bool firstZadmmEqualToLambdas;
+    bool enableRs;
 
     rofl::ParamMap params;
 
@@ -55,6 +56,7 @@ int main(int argc, char **argv)
     params.getParam<int>("srcNodeIdx", srcNodeIdx, 0);
     params.getParam<double>("rho", rho, 0.0);
     params.getParam<bool>("firstZadmmEqualToLambdas", firstZadmmEqualToLambdas, false);
+    params.getParam<bool>("enableRs", enableRs, true);
     params.getParam<double>("muAdmm", muAdmm, 0.5);
 
     std::cout << "Params:" << std::endl;
@@ -450,7 +452,7 @@ int main(int argc, char **argv)
 
             Prob.setFirstZadmmLambdas(firstZadmmEqualToLambdas);
 
-            Prob.setPerformGlobalization(true);
+            Prob.setPerformGlobalization(false); // GT alignment not needed: metrics are gauge invariant
 
             SomUtils::MatD Tstart = SomUtils::MatD::Random(somSzD.d_ * somSzD.n_, 1);
             Tstart = startXeig.block(somSzD.d_ * somSzD.d_ * somSzD.n_, 0, somSzD.d_ * somSzD.n_, 1);
@@ -472,7 +474,7 @@ int main(int argc, char **argv)
                 /* Setting up Prob using setters */
                 Prob.setUsePIM(true);           // same as default
                 Prob.setPimMaxIterations(5000); // same as default
-                Prob.setEnableRs(false);
+                Prob.setEnableRs(enableRs);
                 Prob.setRho(rho); // default 0.0
 
                 rofl::ScopedTimer timer("ssomRS");
@@ -500,7 +502,7 @@ int main(int argc, char **argv)
                 SomUtils::MatD LambdasGt = SomUtils::MatD::Random(numEdges, 1);
                 LambdasGt = Xgt.block(somSzD.d_ * somSzD.d_ * somSzD.n_ + somSzD.d_ * somSzD.n_, 0, numEdges, 1);
 
-                Prob.setZAdmm(LambdasGt);
+                // Prob.setZAdmm(LambdasGt); // REMOVED: initialized the ADMM variable with ground-truth scales
                 ROFL_VAR1(Prob.costEigenVec(Xgt))
 
                 SomUtils::VecMatD RoutProcr(n, SomUtils::MatD::Identity(d, d));

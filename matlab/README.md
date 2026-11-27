@@ -1,33 +1,50 @@
-# TPGO-RS
-Translation-Only Pose Graph Optimization through a Riemannian Staircase
+# MATLAB code
 
-MATLAB Code for Shape of Motion project.
+This folder has the MATLAB reference implementation, the generator for the synthetic datasets
+used by the C++ runners, and the MATLAB-side experiments.
 
-PDF of Report "Hessians on Stiefel for a bilinear cost function" -> [link](https://drive.google.com/file/d/1jg5BSRPsQMLih3ln2P9feqrpJWpfVzHv/view?usp=share_link)
+Technical report: *Hessians on Stiefel for a bilinear cost function*,
+[PDF](https://drive.google.com/file/d/1jg5BSRPsQMLih3ln2P9feqrpJWpfVzHv/view?usp=share_link).
 
-Dependencies:
-- Manopt -> [link](https://www.manopt.org/)
-- CVX -> [link](http://cvxr.com/)
+## Dependencies
 
-\
-Brief description of the scripts/functions present in this folder (check subfolders README for more infos on those):\
+- [Manopt](https://www.manopt.org/)
+- [CVX](http://cvxr.com/)
+- `codemeta_utils/`, which is included
 
-- run\_manopt\_rsom\_genproc.m\
-Main executable that runs the simulated experiments on a graph generated through testNetwork
+Run `startup.m` from this folder before anything else.
 
-- run\_som\_adjmat.m\
-Main executable that runs the simulated experiments on a user-defined graph (need for its adjacency matrix)
+## Main entry points
 
-- run\_final\_tests.m\
-Script that runs the most relevant tests
+| File | Purpose |
+|---|---|
+| `generate_cpp_dataset_ssom.m` | Generates the noisy synthetic instances read by the C++ runners |
+| `run_repeated_test.m` | Runs every method repeatedly on each instance and noise level, then saves plots and CSV summaries |
+| `do_ssom.m` | Runs every method on one instance (proposed method, Manopt ICP, Procrustes, Procrustes QP) |
+| `ssom_mm_icp.m` | Majorization–minimization / ICP pipeline with the Riemannian Staircase |
+| `ssom_genproc.m`, `ssom_genproc_rs.m` | Generalized Procrustes pipeline, without and with the Riemannian Staircase |
+| `plot_results_ssom.m` | Plots the error, scale and timing curves for the methods |
+| `compute_scale_error.m` | Scale-error metric |
+| `check_grad_hess_cpp_matlab.m`, `generate_grad_hess_cpp_matlab.m` | Cross-check the gradients and Hessians between C++ and MATLAB |
 
-- do\_rsom\_procrustes\_genproc.m\
-Function that does the main job called in run\_manopt\_rsom\_genproc.m
+### Earlier pipeline (translation-only, TPGO-RS)
 
-- remake\_plots.m\
-Self-explanatory, for paper
+| File | Purpose |
+|---|---|
+| `run_manopt_rsom_genproc.m` | Simulated experiments on a `testNetwork` graph |
+| `run_som_adjmat.m` | Same experiments on a user-defined graph, given its adjacency matrix |
+| `do_rsom_procrustes_genproc.m`, `rsom_genproc.m` | Generalized Procrustes pipeline with the Riemannian Staircase |
+| `generate_cpp_dataset.m` | Dataset generator for the earlier C++ runners |
 
-- rsom\_genproc.m\
-Run the TPGO-RS pipeline with the optimization based on the generalized
-Procrustes product manifold, and the Riemannian Staircase adaptation
+## Subfolders
 
+| Folder | Contents |
+|---|---|
+| `ssom_cost_grad_hess/`, `ssom_utils/`, `ssom_rs/`, `ssom_recovery/` | Cost, derivatives, staircase step and solution recovery for the current method |
+| `ssom_comparison_methods/` | Baselines: Manopt and Procrustes variants |
+| `ssom_lagrange/` | Lagrangian formulation |
+| `testNetwork/` | Synthetic graph generation |
+| `data/` | Test parameters (`sigmas.txt`, `mus.txt`, …) and small stored instances |
+| `utils/`, `global/` | Shared helpers and gauge-symmetry handling |
+| `codemeta_utils/` | Third-party utilities |
+| `*_curve_tests/`, `check_ssom_curve/`, `tests_genproc/` | Numerical checks of gradients and Hessians along curves |
