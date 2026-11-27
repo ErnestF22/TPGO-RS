@@ -6,7 +6,7 @@
 #include <rofl/common/param_map.h>
 
 #include "som_utils.h"
-#include "thirdparty/roptlib/problems_Lsom.h"
+#include "problems_Lsom.h"
 
 void readVectorFromFile(const std::string &filename, SomUtils::MatD &vec);
 

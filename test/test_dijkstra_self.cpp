@@ -8,7 +8,7 @@
 #include <vector>
 #include <eigen3/Eigen/Dense>
 
-#include "thirdparty/roptlib/problems_SampleSom.h"
+#include "problems_SampleSom.h"
 
 #include <rofl/common/macros.h>
 

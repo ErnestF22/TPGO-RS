@@ -2,7 +2,7 @@
 #define SSOM_PROCRUSTES_H_
 
 #include "som_utils.h"
-#include "thirdparty/roptlib/cwrapper/lapack/dgesv.h"
+#include "cwrapper/lapack/dgesv.h"
 
 class SsomProcrustes
 {

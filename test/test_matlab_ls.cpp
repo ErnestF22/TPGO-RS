@@ -10,7 +10,7 @@
 
 #include "thirdparty/qr_unique_sizeless/main.h"
 
-#include "thirdparty/roptlib/problems_SampleSom.h"
+#include "problems_SampleSom.h"
 
 int main(int argc, char **argv)
 {

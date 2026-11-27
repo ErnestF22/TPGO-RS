@@ -17,8 +17,10 @@ Both papers come with a **C++** implementation (this folder), used for the exper
 | Path | Contents |
 |---|---|
 | `app/` | Experiment runners (`run_*.cpp`) and the Python plotting scripts |
-| `include/` | Core C++ code (`som_utils`, `ssom_procrustes`, `som_procrustes`) |
-| `include/thirdparty/` | Vendored dependencies: ROPTLIB and the MATLAB Coder export of Manopt's `qr_unique` |
+| `include/` | Headers of the project code (problem classes, Procrustes baselines, `som_utils`) |
+| `src/` | Sources of the project code, built into the `som` library that every executable links |
+| `thirdparty/` | ROPTLIB (unmodified git submodule) and its CMake wrapper `roptlib.cmake` |
+| `include/thirdparty/` | MATLAB Coder export of Manopt's `qr_unique` |
 | `test/` | Unit tests and single-run debugging executables |
 | `cfg/` | Example configuration files for the runners |
 | `data/` | Small fixed inputs used by the unit tests |
@@ -28,9 +30,13 @@ Both papers come with a **C++** implementation (this folder), used for the exper
 
 - CMake ≥ 3.10 and a C++17 compiler (tested with GCC on Ubuntu)
 - [Eigen](https://eigen.tuxfamily.org) ≥ 3.4
-- [ROFL](https://github.com/dlr1516/rofl), used for parameter parsing
-- Included in `include/thirdparty/`, so no installation is needed:
-  - [ROPTLIB](https://github.com/whuang08/ROPTLIB) by Wen Huang et al.
+- [Spectra](https://spectralib.org) (header-only; `apt install libspectra-dev`)
+- BLAS and LAPACK (`apt install libblas-dev liblapack-dev`)
+- Boost: filesystem, system, iostreams
+- [ROFL](https://github.com/dlr1516/rofl), used for parameter parsing (install to `/usr/local`)
+- Bundled, so no installation is needed:
+  - [ROPTLIB](https://github.com/whuang08/ROPTLIB) by Wen Huang et al., as an unmodified
+    git submodule in `thirdparty/roptlib` (see [`thirdparty/README.md`](thirdparty/README.md))
   - `qr_unique()` from [Manopt](https://www.manopt.org/) by Boumal et al., compiled with
     MATLAB Coder (`include/thirdparty/qr_unique_sizeless`). It gives more accurate
     retractions on the Stiefel manifold.
@@ -40,8 +46,11 @@ Both papers come with a **C++** implementation (this folder), used for the exper
 ## Build
 
 ```bash
+git clone --recursive https://github.com/ErnestF22/TPGO-RS.git
+# (or, in an existing clone: git submodule update --init --recursive)
+cd TPGO-RS
 mkdir build && cd build
-cmake -DCMAKE_BUILD_TYPE=Release ..
+cmake ..          # Release by default
 make -j
 ```
 
@@ -51,7 +60,10 @@ All runners are run from `build/`. Their default input and output paths are rela
 
 ### ACC 2025 (TPGO-RS)
 
-<!-- TODO: if a git tag matches the exact code used for the ACC paper (v1.0.0 / v1.1.0), mention it here -->
+The exact code used for the ACC 2025 paper is release
+[`v1.1.0`](https://github.com/ErnestF22/TPGO-RS/releases/tag/v1.1.0) (the `main` branch at that
+release). Check it out with `git checkout v1.1.0`. The current branch still includes the ACC
+pipeline, so the steps below also work here.
 
 1. **Generate the datasets (MATLAB).** From `matlab/`, run `generate_cpp_dataset`. This writes
    one folder per instance into `matlab/data/cpp_testdata_noisy/`, with Gaussian noise levels
@@ -59,13 +71,14 @@ All runners are run from `build/`. Their default input and output paths are rela
 2. **Run the methods (C++).**
    ```bash
    cd build
-   ./run_testnetwork_tests              cfg ../cfg/run_testnetwork_tests.cfg   # TPGO-RS -> ../results/
-   ./run_testnetwork_tests_icp          cfg ../cfg/run_testnetwork_tests.cfg resultsBasePath ../results_icp/
-   ./run_testnetwork_tests_procrustes   cfg ../cfg/run_testnetwork_tests.cfg resultsBasePath ../results_procrustes/
+   ./run_testnetwork_tests              -cfg ../cfg/run_testnetwork_tests.cfg   # TPGO-RS -> ../results/
+   ./run_testnetwork_tests_icp          -cfg ../cfg/run_testnetwork_tests.cfg -resultsBasePath ../results_icp/
+   ./run_testnetwork_tests_procrustes   -cfg ../cfg/run_testnetwork_tests.cfg -resultsBasePath ../results_procrustes/
    ```
    The `resultsBasePath` value given on the command line overrides the one in the cfg file.
 3. **Plot (Python).** From the repository root, run
-   `python3 app/plot_rsom_cpp_test_noisy_results.py`. It reads `results/escape_spectra/`.
+   `python3 app/plot_rsom_cpp_test_noisy_results.py`. It reads `results/`, `results_icp/` and
+   `results_procrustes/`.
 
 The MATLAB version of this pipeline is described under "ACC 2025 pipeline" in
 [`matlab/README.md`](matlab/README.md).
@@ -91,13 +104,13 @@ from `matlab/data/sigmas.txt`.
 
 ```bash
 cd build
-./run_lsom_tests             cfg ../cfg/run_lsom_tests.cfg   # proposed method
-./run_ssom_tests_icp         in <dataset folder>              # ICP-style alternation
-./run_ssom_tests_procrustes  in <dataset folder>              # Procrustes
-./run_ssom_tests_mm          in <dataset folder>              # majorization–minimization
+./run_lsom_tests             -cfg ../cfg/run_lsom_tests.cfg   # proposed method
+./run_ssom_tests_icp         -in <dataset folder>              # ICP-style alternation
+./run_ssom_tests_procrustes  -in <dataset folder>              # Procrustes
+./run_ssom_tests_mm          -in <dataset folder>              # majorization–minimization
 ```
 
-Each runner accepts `key value` pairs on the command line, which override the values in the
+Each runner accepts `-key value` pairs on the command line, which override the values in the
 `cfg` file:
 
 | Parameter | Meaning |

@@ -9,7 +9,7 @@
 #include <set>
 #include <boost/lexical_cast.hpp>
 
-#include "thirdparty/roptlib/problems_Ssom.h"
+#include "problems_Ssom.h"
 
 #include <rofl/common/param_map.h>
 #include <rofl/common/profiler.h>

@@ -9,9 +9,9 @@
 #include <filesystem>
 #include <boost/lexical_cast.hpp>
 
-#include "thirdparty/roptlib/problems_SampleSom.h"
+#include "problems_SampleSom.h"
 
-#include "thirdparty/roptlib/solvers_RTRNewton.h"
+#include "Solvers/RTRNewton.h"
 
 #include "som_utils.h"
 

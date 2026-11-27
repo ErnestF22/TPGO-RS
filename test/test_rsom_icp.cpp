@@ -10,7 +10,7 @@
 
 #include <rofl/common/param_map.h>
 
-#include "thirdparty/roptlib/problems_SampleSom.h"
+#include "problems_SampleSom.h"
 
 int main(int argc, char **argv)
 {

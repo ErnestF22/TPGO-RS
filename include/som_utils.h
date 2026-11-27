@@ -14,9 +14,9 @@
 
 #include <boost/date_time/posix_time/posix_time.hpp>
 
-#include "thirdparty/roptlib/manifolds_Element.h"
-#include "thirdparty/roptlib/problems_Problem.h"
-#include "thirdparty/roptlib/solvers_Solvers.h"
+#include "Manifolds/Element.h"
+#include "Problems/Problem.h"
+#include "Solvers/Solvers.h"
 
 namespace SomUtils
 {

@@ -9,7 +9,7 @@
 #include <filesystem>
 #include <boost/lexical_cast.hpp>
 
-#include "thirdparty/roptlib/problems_SampleSom.h"
+#include "problems_SampleSom.h"
 
 using namespace ROPTLIB;
 

@@ -12,7 +12,7 @@
 
 #include "thirdparty/qr_unique_sizeless/main.h"
 
-#include "thirdparty/roptlib/problems_SampleSom.h"
+#include "problems_SampleSom.h"
 
 // function Y = retraction_qr_stiefel(X, U, t)
 //     % It is necessary to call qr_unique rather than simply qr to ensure

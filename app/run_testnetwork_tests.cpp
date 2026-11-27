@@ -14,7 +14,7 @@
 
 #include <filesystem>
 
-#include "thirdparty/roptlib/problems_SampleSom.h"
+#include "problems_SampleSom.h"
 
 #include "som_utils.h"
 
