@@ -227,6 +227,22 @@ namespace SomUtils
     bool readCsvVecEigen(const std::string &filenameIn, Eigen::MatrixXd &out);
 
     /**
+     * Read one starting point from a multi-start csv file (e.g. <instance>/ssom_x_starts.csv).
+     * The file stores one starting point per COLUMN (comma-separated), in the vectorized
+     * layout [vec(R); vec(T); lambdas]. Column @param startIdx (0-based) is copied into @param out,
+     * which must be preallocated with the expected number of rows and 1 column.
+     * Returns false (with an error message) if the file cannot be opened, if it has a different
+     * number of rows than @param out, or if it has fewer than startIdx + 1 columns.
+     */
+    bool readCsvStartingPoint(const std::string &filenameIn, int startIdx, Eigen::MatrixXd &out);
+
+    /**
+     * Same as above, but writes the starting point into a ROPTLIB vector whose entire data
+     * has length @param expectedLength (same layout as readCsvInitguess).
+     */
+    bool readCsvStartingPoint(const std::string &filenameIn, int startIdx, int expectedLength, ROPTLIB::Vector &out);
+
+    /**
      * Vertically stack input vector
      */
     void vstack(const SomUtils::VecMatD &in, SomUtils::MatD &out);

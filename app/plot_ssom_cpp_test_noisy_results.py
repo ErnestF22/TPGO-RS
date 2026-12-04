@@ -1,5 +1,6 @@
+import argparse
 import os
-from collections import Counter
+from collections import Counter, defaultdict
 
 import numpy as np
 import matplotlib.pyplot as plt
@@ -7,14 +8,39 @@ from matplotlib.colors import ListedColormap
 
 # Note: relative paths are relative to the som project root, not this file's location
 
+# Usage (from the som project root):
+#   python3 app/plot_ssom_cpp_test_noisy_results.py
+#       reads results_lsom/, results_ssom_mm/, results_ssom_icp/, results_ssom_procrustes/
+#   python3 app/plot_ssom_cpp_test_noisy_results.py --results-root results_meeting --save-dir plot_meeting
+#       reads results_meeting/{lsom,ssom_mm,ssom_icp,ssom_procrustes}/
+# Datasets with several instances per (n, mindeg, sigma) (folders ending in _iXX) are averaged
+# over the instances: every plotted point is the mean over all instances and repetitions.
+
+_parser = argparse.ArgumentParser(description="Plot the C++ test results")
+_parser.add_argument("--results-root", default=None,
+                     help="folder containing lsom/, ssom_mm/, ssom_icp/, ssom_procrustes/ "
+                          "(default: results_<method>/ in the project root)")
+_parser.add_argument("--save-dir", default="plot_cpp/", help="output folder (default: %(default)s)")
+_parser.add_argument("--mindeg", type=int, default=3, help="mindeg of the summary figure (default: %(default)s)")
+_parser.add_argument("--num-tests", type=int, default=50,
+                     help="repetitions per instance used in the C++ tests (default: %(default)s)")
+_args = _parser.parse_args()
+
 LEN_TIMESTAMP = 17  # length of the timestamp suffix in each result folder name
-NUM_TESTS_PER_INSTANCE = 10  # must match what was used in the C++ tests
-MINDEG_TO_PLOT = 3
+NUM_TESTS_PER_INSTANCE = _args.num_tests  # must match what was used in the C++ tests
+MINDEG_TO_PLOT = _args.mindeg
+
+
+def results_dir(key):
+    """Results folder of a method: results_<key>/ or <results-root>/<key>/."""
+    if _args.results_root is None:
+        return f"results_{key}/"
+    return os.path.join(_args.results_root, key) + "/"
 
 # Each sigma appears once (the original list had 0.01, 0.02, 0.05 twice)
 XPOINTS = np.array([0.0, 0.01, 0.02, 0.05, 0.1, 0.15, 0.2, 0.5, 1, 2])
 
-SAVE_DIR = "plot_cpp/"  # relative to the som project root
+SAVE_DIR = _args.save_dir  # relative to the som project root
 os.makedirs(SAVE_DIR, exist_ok=True)
 SAVE_FORMATS = ("png", "jpg", "pdf", "eps")
 
@@ -61,9 +87,10 @@ def parse_bool(token):
 def load_bool_results(results_path, suffix):
     """
     Loads a per-test boolean file (one value per test, every 2nd line) from every folder.
-    Returns a list of (n, mindeg, sigma, array_of_0_1).
+    Returns a list of (n, mindeg, sigma, array_of_0_1); the arrays of the instances of the
+    same (n, mindeg, sigma) are concatenated.
     """
-    out = []
+    grouped = defaultdict(list)
     for name in sorted(os.listdir(results_path)):
         n, mindeg, sigma, prefix = parse_testid(name)
         path = os.path.join(results_path, name, prefix + suffix)
@@ -73,8 +100,8 @@ def load_bool_results(results_path, suffix):
                 for count, line in enumerate(fh, start=1)
                 if count % 2 == 0
             ]
-        out.append((n, mindeg, sigma, np.array(vals, dtype=int)))
-    return out
+        grouped[(n, mindeg, sigma)].append(np.array(vals, dtype=int))
+    return [(k[0], k[1], k[2], np.concatenate(v)) for k, v in sorted(grouped.items())]
 
 
 def load_results(results_path, load_lambdas=False):
@@ -83,8 +110,8 @@ def load_results(results_path, load_lambdas=False):
     tuples: (n, mindeg, sigma, rot, transl, scale_mean, scale_max, exec_time)
     tuples_lambdas_acceptable: (n, mindeg, sigma, lambdas_acceptable) -- only if load_lambdas
     """
-    tuples = []
-    tuples_lambdas = []
+    grouped = defaultdict(list)
+    grouped_lambdas = defaultdict(list)
 
     for name in sorted(os.listdir(results_path)):
         folder = os.path.join(results_path, name)
@@ -93,15 +120,14 @@ def load_results(results_path, load_lambdas=False):
         def mean_of(filename):
             return read_every_other_line(os.path.join(folder, prefix + filename)).mean()
 
-        tuples.append(
+        grouped[(n, mindeg, sigma)].append(
             (
-                n,
-                mindeg,
-                sigma,
                 mean_of("rot_errors_mean.txt"),
                 mean_of("transl_errors_mean.txt"),
-                mean_of("lambda_mean_errors_mean.txt"),
-                mean_of("lambda_max_errors_mean.txt"),
+                # per-test files: the *_lambda_*_errors_mean.txt files of the lsom, icp and
+                # procrustes runners hold running partial means, not one value per test
+                mean_of("lambda_mean_errors.txt"),
+                mean_of("lambda_max_errors.txt"),
                 mean_of("exec_times.txt"),
             )
         )
@@ -110,8 +136,13 @@ def load_results(results_path, load_lambdas=False):
             lam = read_every_other_line(
                 os.path.join(folder, prefix + "lambdas_acceptable.txt")
             )
-            tuples_lambdas.append((n, mindeg, sigma, lam))
+            grouped_lambdas[(n, mindeg, sigma)].append(lam)
 
+    # average over the instances of each (n, mindeg, sigma)
+    tuples = [(k[0], k[1], k[2], *np.mean(np.array(v), axis=0)) for k, v in sorted(grouped.items())]
+    tuples_lambdas = [(k[0], k[1], k[2], np.concatenate(v)) for k, v in sorted(grouped_lambdas.items())]
+    counts = Counter(len(v) for v in grouped.values())
+    print(f"{results_path}: {len(grouped)} (n, mindeg, sigma) groups, instances per group: {dict(counts)}")
     return tuples, tuples_lambdas
 
 
@@ -136,11 +167,11 @@ def to_series(tuples, mindeg=None):
 
 # ############################ LOAD ############################
 
-tuples_rs, tuples_lambdas_acceptable = load_results("results_lsom/", load_lambdas=True)
-tuples_icp, _ = load_results("results_ssom_icp/")
-tuples_procrustes, _ = load_results("results_ssom_procrustes/")
-tuples_mm, _ = load_results("results_ssom_mm/")
-tuples_rs_useful = load_bool_results("results_ssom_mm/", "rs_actually_useful.txt")
+tuples_rs, tuples_lambdas_acceptable = load_results(results_dir("lsom"), load_lambdas=True)
+tuples_icp, _ = load_results(results_dir("ssom_icp"))
+tuples_procrustes, _ = load_results(results_dir("ssom_procrustes"))
+tuples_mm, _ = load_results(results_dir("ssom_mm"))
+tuples_rs_useful = load_bool_results(results_dir("ssom_mm"), "rs_actually_useful.txt")
 
 # # ############################ ACCEPTABLE LAMBDAS (RS) ############################
 
@@ -173,7 +204,7 @@ tuples_rs_useful = load_bool_results("results_ssom_mm/", "rs_actually_useful.txt
 #     ax_table.set_title("Acceptable lambdas (red=0, green=1)")
 #     fig_table.tight_layout()
 
-# ############################ RS USEFULNESS (SSOM MM) ############################
+# ############################ RS USEFULNESS (PRISM = SSOM MM) ############################
 
 MAX_SIGMA_USEFULNESS = 0.2  # exclude the "too noisy" results
 tuples_rs_useful = [t for t in tuples_rs_useful if t[2] <= MAX_SIGMA_USEFULNESS + 1e-9]
@@ -241,7 +272,7 @@ for useful_mindeg in (2, 3):
     ax_u.set_xlabel("N")
     ax_u.set_ylabel("σ (noise)")
     ax_u.set_title(
-        f"SSOM MM: RS usefulness, mindeg {useful_mindeg} "
+        f"PRISM: RS usefulness, mindeg {useful_mindeg} "
         f"(overall {pct:.1f}%; green=useful, red=not)"
     )
     ax_u.set_xticks(np.arange(len(ns) + 1) - 0.5, minor=True)
@@ -254,11 +285,13 @@ for useful_mindeg in (2, 3):
 
 # ############################ MAIN PLOT ############################
 
+# Paper names: ALPS = LSOM (results_lsom), PRISM = SSOM MM (results_ssom_mm),
+# BCD-Procrustes = results_ssom_procrustes, Direct-RTR = results_ssom_icp (repeated RTR restarts).
 methods = {
-    "TPGO-RS": (to_series(tuples_rs), "green"),
-    "TPGO-ICP": (to_series(tuples_icp), "red"),
-    "TPGO-PROCR": (to_series(tuples_procrustes), "blue"),
-    "SSOM MM": (to_series(tuples_mm), "orange"),
+    "ALPS": (to_series(tuples_rs), "green"),
+    "Direct-RTR": (to_series(tuples_icp), "red"),
+    "BCD-Procrustes": (to_series(tuples_procrustes), "blue"),
+    "PRISM": (to_series(tuples_mm), "orange"),
 }
 
 panels = [
@@ -278,10 +311,10 @@ fig.suptitle("mindeg " + str(MINDEG_TO_PLOT))
 # ############################ PER-N ERROR PLOTS (ROT, TRANSL, LAMBDAS) ############################
 
 METHODS_PER_N = {
-    "LSOM": tuples_rs,
-    "SSOM ICP": tuples_icp,
-    "SSOM Procrustes": tuples_procrustes,
-    "SSOM MM": tuples_mm,
+    "ALPS": tuples_rs,
+    "Direct-RTR": tuples_icp,
+    "BCD-Procrustes": tuples_procrustes,
+    "PRISM": tuples_mm,
 }
 METRICS_PER_N = {
     "rot": "Rotation error",

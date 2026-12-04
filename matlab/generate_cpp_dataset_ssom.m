@@ -7,6 +7,7 @@ testdatas = [];
 
 d = 3;
 mu = 0.0;
+num_starts = 50; % starting points per instance (column j is used by repetition j, in C++ and MATLAB)
 
 sigmas = readmatrix("data/sigmas.txt");
 
@@ -194,12 +195,7 @@ for t = 1:size(testdatas,2)
     %num edges
     e = tdata.NEdges;
     writematrix(e, convertStringsToChars(strcat(folder_name, "/e.csv")))
-    %
-    R_initguess = randrot_som(d, tdata.NNodes);
-    transl_initguess = 10 * rand(d, tdata.NNodes);
-    lambdas_initguess = ones(e, 1);
-    % transf_initguess = RT2G(R_initguess, transl_initguess);
-    transf_initguess_vec = [R_initguess(:); transl_initguess(:); lambdas_initguess(:)];
-    writematrix(transf_initguess_vec, convertStringsToChars(strcat(folder_name, "/ssom_x_start.csv")))
+    % starting points: ssom_x_starts.csv (one per column) + ssom_x_start.csv (= column 1)
+    write_ssom_x_starts(folder_name, d, tdata.NNodes, e, num_starts);
 end
 

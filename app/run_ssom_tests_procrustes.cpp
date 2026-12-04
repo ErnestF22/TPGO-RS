@@ -141,6 +141,13 @@ int main(int argc, char **argv)
             "n" + boost::lexical_cast<std::string, int>(n) +
             "_mindeg" + boost::lexical_cast<std::string, int>(mindeg) +
             "_sigma" + sigmaStr; // TODO: make noise param reading automated
+        { // instance suffix after the 3-digit sigma field (e.g. "_i07" in tdata_n5_mindeg3_sigma010_i07):
+          // keeps result folders of different instances with the same (n, mindeg, sigma) separate
+            const std::string instanceName = entry.filename().string();
+            const size_t posSigmaName = instanceName.find("sigma");
+            if (posSigmaName != std::string::npos && posSigmaName + 8 < instanceName.size())
+                folderAppendName += instanceName.substr(posSigmaName + 8);
+        }
         fs::create_directory(resultsBasePath + folderAppendName + "_" + folderAppendNameStamped + "/");
 
         // 1
@@ -282,7 +289,7 @@ int main(int argc, char **argv)
             SomUtils::MatD startX = SomUtils::MatD::Random(somSzD.d_ * somSzD.d_ * somSzD.n_ + somSzD.d_ * somSzD.n_ + numEdges, 1);
 
             if (readStartingPtFromFile)
-                if (!SomUtils::readCsvVecEigen(entry.string() + "/ssom_x_start.csv", startX))
+                if (!SomUtils::readCsvStartingPoint(entry.string() + "/ssom_x_starts.csv", testjd, startX)) // repetition j uses start j
                 {
                     ROFL_ERR("Error opening file")
                     ROFL_ASSERT(0)

@@ -606,6 +606,74 @@ namespace SomUtils
         return true;
     }
 
+    bool readCsvStartingPoint(const std::string &filenameIn, int startIdx, Eigen::MatrixXd &out)
+    {
+        std::ifstream fileIn(filenameIn);
+        if (!fileIn.is_open())
+        {
+            ROFL_ERR("Error opening starting points file (regenerate the dataset or run add_ssom_x_starts.m)")
+            ROFL_VAR1(filenameIn)
+            return false;
+        }
+        if (startIdx < 0)
+        {
+            ROFL_ERR("Negative starting point index")
+            return false;
+        }
+        std::string line;
+        int row = 0;
+        while (std::getline(fileIn, line))
+        {
+            if (line.empty() || line == "\r")
+                continue;
+            if (row >= out.rows())
+            {
+                ROFL_ERR("Starting points file has more rows than expected")
+                ROFL_VAR2(filenameIn, out.rows())
+                return false;
+            }
+            std::stringstream ss(line);
+            std::string cell;
+            int col = 0;
+            bool found = false;
+            while (std::getline(ss, cell, ','))
+            {
+                if (col == startIdx)
+                {
+                    out(row, 0) = std::stod(cell);
+                    found = true;
+                    break;
+                }
+                col++;
+            }
+            if (!found)
+            {
+                ROFL_ERR("Starting points file has fewer columns than numTestsPerInstance")
+                ROFL_VAR3(filenameIn, startIdx, col)
+                return false;
+            }
+            row++;
+        }
+        if (row != out.rows())
+        {
+            ROFL_ERR("Starting points file has fewer rows than expected")
+            ROFL_VAR3(filenameIn, row, out.rows())
+            return false;
+        }
+        return true;
+    }
+
+    bool readCsvStartingPoint(const std::string &filenameIn, int startIdx, int expectedLength, ROPTLIB::Vector &out)
+    {
+        Eigen::MatrixXd tmp(expectedLength, 1);
+        if (!readCsvStartingPoint(filenameIn, startIdx, tmp))
+            return false;
+        realdp *outArray = out.ObtainWriteEntireData();
+        for (int i = 0; i < expectedLength; ++i)
+            outArray[i] = tmp(i, 0);
+        return true;
+    }
+
     void vstack(const SomUtils::VecMatD &in, SomUtils::MatD &out)
     {
         ROFL_ASSERT(out.cols() == in[0].cols() && out.rows() == in[0].rows() * in.size());

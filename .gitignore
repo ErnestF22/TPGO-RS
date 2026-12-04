@@ -41,6 +41,7 @@ build-release/
 # ---------------------------------------------------------------
 matlab/data/cpp_testdata/
 matlab/data/cpp_testdata_noisy/
+matlab/data/ssom_testdata_noisy/*
 matlab/data/big_testnetworks/
 matlab/data/ssom_testdata_noisy/small_sample/
 matlab/data/ssom_testdata_noisy/bigger_sample/
@@ -56,6 +57,9 @@ matlab/ssom_lagrange/*.mat
 matlab/20*
 matlab/*.mat
 matlab/*.pdf
+*.out
+*.log
+Claude outputs/*
 
 # ---------------------------------------------------------------
 # qr_unique (MATLAB Coder export) scratch files

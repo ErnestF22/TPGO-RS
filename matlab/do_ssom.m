@@ -39,7 +39,11 @@ end
     
 
 if params.read_from_file
-    folder_name = "data/ssom_testdata_noisy/harder/tdata_n5_mindeg3_sigma001";
+    if isfield(params, 'folder_name')
+        folder_name = params.folder_name;
+    else
+        folder_name = "data/ssom_testdata_noisy/harder/tdata_n5_mindeg3_sigma001";
+    end
 
     edges = readmatrix(convertStringsToChars(strcat(folder_name, "/edges.csv")));
 
@@ -54,7 +58,21 @@ if params.read_from_file
 
     num_edges = readmatrix(convertStringsToChars(strcat(folder_name, "/e.csv")));
     
-    startX = readmatrix(convertStringsToChars(strcat(folder_name, "/ssom_x_start.csv")));
+    % repetition start_idx uses column start_idx of ssom_x_starts.csv (same as the C++ runners)
+    start_idx = 1;
+    if isfield(params, 'start_idx')
+        start_idx = params.start_idx;
+    end
+    starts_file = convertStringsToChars(strcat(folder_name, "/ssom_x_starts.csv"));
+    if isfile(starts_file)
+        x_starts = readmatrix(starts_file);
+        assert(start_idx <= size(x_starts, 2), ...
+            "ssom_x_starts.csv has %d starting points, repetition %d requested", size(x_starts, 2), start_idx);
+        startX = x_starts(:, start_idx);
+    else
+        warning("ssom_x_starts.csv not found in %s: using ssom_x_start.csv for every repetition", folder_name);
+        startX = readmatrix(convertStringsToChars(strcat(folder_name, "/ssom_x_start.csv")));
+    end
 
     startX_struct = convertXtoRTLambdas(startX, d, d, N);
 
