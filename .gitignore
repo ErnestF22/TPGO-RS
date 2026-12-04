@@ -26,7 +26,16 @@ build-release/
 # ---------------------------------------------------------------
 /results*/
 /plot_cpp/
+/plot_*/
 /_archive/
+
+# Runner logs and nohup outputs (app/run_all_cpp_tests.py, app/run_remaining_tests.sh)
+/logs/
+*.out
+*.log
+
+# Files exchanged with Claude (Cowork)
+/Claude outputs/
 
 # ---------------------------------------------------------------
 # Editor / tool folders
@@ -41,10 +50,10 @@ build-release/
 # ---------------------------------------------------------------
 matlab/data/cpp_testdata/
 matlab/data/cpp_testdata_noisy/
-matlab/data/ssom_testdata_noisy/*
 matlab/data/big_testnetworks/
 matlab/data/ssom_testdata_noisy/small_sample/
 matlab/data/ssom_testdata_noisy/bigger_sample/
+matlab/data/ssom_testdata_noisy/n*
 matlab/data/ssom_testdata_noisy/harder/
 matlab/data/check_same_output/
 matlab/ssom_lagrange/data/ssom_testdata_noisy/harder/
@@ -57,9 +66,6 @@ matlab/ssom_lagrange/*.mat
 matlab/20*
 matlab/*.mat
 matlab/*.pdf
-*.out
-*.log
-Claude outputs/*
 
 # ---------------------------------------------------------------
 # qr_unique (MATLAB Coder export) scratch files
